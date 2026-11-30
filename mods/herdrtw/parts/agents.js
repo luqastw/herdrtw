@@ -68,11 +68,14 @@ function icon(p, size, color) {
 }
 
 import { find, narrow, clearChrome } from "../lib/common.js";
+import { Terminals } from "./terminals.js";
 
 export class Agents {
   init(_props, cx) {
     if (props()?.sortMenu) return;
     this.folded = new Set();
+    this.terms = new Terminals();
+    this.terms.init(cx);
     // Each agent's last state and when it changed (ms), kept across restarts.
     this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
     this.pendingPins = JSON.parse(localStorage.getItem("pins") ?? "[]");
@@ -226,12 +229,14 @@ export class Agents {
     this.listed = new Map(list.map((a) => [a.address, a.status]));
     const all = terminals();
     this.migratePins(all);
-    const shown = focused()?.agent;
+    const focus = focused();
+    const shown = focus?.agent;
     const now = Date.now();
     this.track(list, now);
     // A kept sub-agent (one with a pane) is in agents() too: where a tree shows
     // it, it gets no row of its own, unless it's pinned.
     const nested = new Set(collapsed ? [] : list.flatMap((a) => this.tree(all, a.address).map((s) => s.t.address)));
+    const listedAgents = new Set([...this.listed.keys(), ...nested]);
     list = list.filter((a) => a.pinned || !nested.has(a.address));
     const tabCounts = new Map();
     for (const a of list) tabCounts.set(a.tab, (tabCounts.get(a.tab) ?? 0) + 1);
@@ -279,7 +284,8 @@ export class Agents {
     // agent's own title, never an automatic tab number unless two rows would
     // otherwise read the same.
     // Read the pane snapshot once: every host read copies the whole list into JS.
-    const leads = leadPanes(panes());
+    const ps = panes();
+    const leads = leadPanes(ps);
     const tabs = new Map(spaces().flatMap(s => s.tabs).map(tab => [tab.id, tab]));
     const labels = new Map(list.map(a => {
       const tab = tabs.get(a.tab);
@@ -408,8 +414,9 @@ export class Agents {
     const rows = collapsed
       ? list.flatMap(withKids)
       : groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]);
+    if (!collapsed) rows.push(...this.terms.rows({ t, all, panes: ps, skip: listedAgents, current: focus?.terminal, now, duration }));
 
-    this.contentH = list.length === 0 ? 70 : rows.length * 34 + 8;
+    this.contentH = rows.length === 0 ? 70 : rows.length * 34 + 8 + (collapsed ? 0 : this.terms.extra);
     const fitKey = `${this.contentH}|${shared("sidebar.spaces.h")}`;
     if (fitKey !== this.fitKey) { this.fitKey = fitKey; cx.timer.after(0, () => this.adjust()); }
     return v_flex()

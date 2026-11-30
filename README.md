@@ -1,6 +1,6 @@
 # Herdrtw
 
-A monochrome Herdr layout built around the terminal: a sidebar with your spaces and agents, a thin tab bar with a context line, and an optional blurred background image.
+A monochrome Herdr layout built around the terminal: a sidebar with your spaces, agents and open terminals, a thin tab bar with a context line, and an optional blurred background image.
 
 ![Herdrtw](preview.png)
 
@@ -12,6 +12,14 @@ herdr-app do layout.switch '{"name":"herdrtw"}'
 ```
 
 The installer copies the layout, the theme and the `herdrtw` and `goto` mods into `~/.config/herdr-app` (or `$HERDR_APP_HOME`), adds the layout's keys to `keys.json` without replacing any you already use, and checks both mods.
+
+The sidebar's `Shells` list shows the shells that ran a command since the core started. For that, add this line to `~/.zshrc` and run `exec zsh` in the shells already open:
+
+```sh
+[ -f ~/.config/herdr-app/mods/herdrtw/shell/used.zsh ] && source ~/.config/herdr-app/mods/herdrtw/shell/used.zsh
+```
+
+Commands that mention tokens, passwords or keys are stored as their first word only.
 
 Keys (only while the layout is shown): `ctrl-alt-w` opens the new worktree dialog, `ctrl-alt-b` opens the background image dialog, `cmd-shift-o` (macOS) or `ctrl-alt-o` opens Go to.
 
